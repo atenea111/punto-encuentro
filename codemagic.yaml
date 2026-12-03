@@ -34,7 +34,7 @@ workflows:
         script: xcode-project use-profiles
       - name: Generar IPA
         script: |
-          xcode-project build-ipa \
+          xcode-project -v build-ipa \
             --workspace ios/App/App.xcworkspace \
             --scheme App \
             --config Release \

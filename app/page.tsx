@@ -118,6 +118,9 @@ import {
   MessageSquare,
   Info,
   CheckCheck,
+  PartyPopper,
+  Share2,
+  Sparkles,
   Globe,
   ExternalLink,
   Eye,
@@ -1208,8 +1211,13 @@ function ClientFlow({
         userLocation={userLocation}
         setActiveChat={setActiveChat}
         registerHomeBackHandler={registerHomeBackHandler}
+        onOpenYearSummary={() => setFlow("year-summary")}
       />
     )
+  }
+
+  if (flow === "year-summary") {
+    return <YearSummaryScreen user={user} bookings={getBookingsByClient(user?.uid || "")} setFlow={setFlow} />
   }
 
   if (flow === "mi-servicio") {
@@ -1785,6 +1793,7 @@ function ClientHome({
   userLocation,
   setActiveChat,
   registerHomeBackHandler,
+  onOpenYearSummary,
 }: {
   setFlow: (flow: string) => void
   setSelectedService: (service: any) => void
@@ -1797,6 +1806,7 @@ function ClientHome({
   userLocation: { lat: number, lng: number } | null
   setActiveChat?: (chat: any) => void
   registerHomeBackHandler?: (handler: (() => boolean) | null) => void
+  onOpenYearSummary?: () => void
 }) {
   const { categories } = useCategories()
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -2662,6 +2672,11 @@ function ClientHome({
       </div>
 
       <div className="p-4 space-y-8">
+        {onOpenYearSummary && (
+          <button type="button" onClick={onOpenYearSummary} className="w-full overflow-hidden rounded-2xl bg-gradient-to-r from-[#075e63] to-[#79bb68] p-4 text-left text-white shadow-lg transition-transform active:scale-[.98]">
+            <div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-white/75">Edición fiestas</p><p className="mt-1 text-xl font-black">Descubrí tu año en Punto Encuentro</p><p className="mt-1 text-sm text-white/80">Un resumen de tus experiencias</p></div><PartyPopper className="h-10 w-10 shrink-0 text-[#f7d66d]" /></div>
+          </button>
+        )}
         <StoriesShelf
           cityCandidates={viewerCityCandidates}
           onStoryAction={handleStoryAction}
@@ -2973,6 +2988,43 @@ function ClientHome({
           zClass="z-40"
         />
       </>
+  )
+}
+
+function YearSummaryScreen({ user, bookings, setFlow }: { user: any; bookings: any[]; setFlow: (flow: string) => void }) {
+  const year = new Date().getFullYear()
+  const completed = bookings.filter((booking: any) => ["completed", "confirmed", "accepted", "finalizada"].includes(String(booking.status || booking.state || "").toLowerCase())).length
+  const total = bookings.length
+  const displayName = user?.displayName?.split(" ")[0] || "tu año"
+  const shareSummary = async () => {
+    const text = `Mi ${year} en Punto Encuentro: ${total} experiencia${total === 1 ? "" : "s"} y muchos momentos compartidos.`
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try { await navigator.share({ title: `Mi ${year} en Punto Encuentro`, text }) } catch { /* cancelado */ }
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(text)
+      alert("Resumen copiado para compartir")
+    }
+  }
+  return (
+    <div className="min-h-screen bg-[#f0fbfa] text-slate-900 pb-10">
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#075e63] via-[#0c8585] to-[#8bcf75] px-6 pb-12 pt-8 text-white">
+        <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10" />
+        <div className="absolute -bottom-24 -left-10 h-52 w-52 rounded-full bg-[#f7d66d]/30" />
+        <button onClick={() => setFlow("home")} className="relative mb-8 flex items-center gap-2 text-sm font-medium text-white/85"><ArrowLeft className="h-5 w-5" /> Volver</button>
+        <div className="relative flex items-center gap-3"><PartyPopper className="h-9 w-9 text-[#f7d66d]" /><span className="text-sm font-semibold uppercase tracking-[0.18em] text-white/80">Edición fiestas {year}</span></div>
+        <h1 className="relative mt-5 text-4xl font-black leading-tight">{displayName},<br />este fue tu año</h1>
+        <p className="relative mt-3 max-w-xs text-white/85">Gracias por ser parte de la comunidad que conecta con lo que necesita.</p>
+      </div>
+      <main className="mx-auto -mt-5 max-w-lg space-y-4 px-4 relative">
+        <Card className="border-0 bg-white shadow-xl"><CardContent className="p-5">
+          <div className="flex items-center justify-between"><div><p className="text-sm font-medium text-slate-500">Tus experiencias</p><p className="mt-1 text-5xl font-black text-[#075e63]">{total}</p></div><div className="rounded-2xl bg-[#e1f6f2] p-4"><Sparkles className="h-9 w-9 text-[#0c8585]" /></div></div>
+          <p className="mt-4 text-sm text-slate-600">{total === 0 ? "Todavía no registraste reservas. ¡Tu próxima experiencia puede ser la primera!" : `${completed} ${completed === 1 ? "experiencia completada" : "experiencias completadas"} durante el año.`}</p>
+        </CardContent></Card>
+        <div className="grid grid-cols-2 gap-4"><Card className="border-0 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-black text-[#075e63]">{year}</p><p className="mt-1 text-sm text-slate-500">Año compartido</p></CardContent></Card><Card className="border-0 shadow-sm"><CardContent className="p-4"><p className="text-2xl font-black text-[#075e63]">∞</p><p className="mt-1 text-sm text-slate-500">Posibilidades</p></CardContent></Card></div>
+        <Button onClick={shareSummary} className="h-12 w-full rounded-xl bg-[#075e63] text-base hover:bg-[#064e52]"><Share2 className="mr-2 h-5 w-5" /> Compartir mi resumen</Button>
+        <p className="text-center text-xs text-slate-500">Que el próximo año nos encuentre más cerca ✨</p>
+      </main>
+    </div>
   )
 }
 
